@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Tab Manager",
+  "version": "0.1.0",
+  "description": "Save tab groups on this device and move them with JSON files.",
+  "minimum_chrome_version": "93",
+  "permissions": ["storage", "tabs", "tabGroups"],
+  "incognito": "not_allowed",
+  "action": {
+    "default_title": "Tab Manager",
+    "default_popup": "open.html"
+  }
+}

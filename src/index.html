@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Tab Manager</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <main>
+      <header class="page-header">
+        <div>
+          <h1>Tab Manager</h1>
+          <p>Save tab groups on this device. Move them with JSON files.</p>
+        </div>
+      </header>
+
+      <p id="status" role="status" aria-live="polite"></p>
+
+      <div class="layout">
+        <section id="native" aria-labelledby="native-title" hidden>
+          <div class="section-header">
+            <h2 id="native-title">Open groups</h2>
+            <button id="refresh" type="button">Refresh</button>
+          </div>
+          <p>Save a copy of a tab group from this window.</p>
+          <p id="no-open">No tab groups in this window.</p>
+          <ul id="open-groups" class="groups"></ul>
+        </section>
+
+        <section id="manual" aria-labelledby="manual-title" hidden>
+          <h2 id="manual-title">Save from links</h2>
+          <p>Copy links from your Safari tabs and paste one URL per line.</p>
+          <form id="links-form">
+            <label for="group-name">Group name</label>
+            <input id="group-name" type="text" required>
+            <label for="links">Tab URLs</label>
+            <textarea id="links" rows="5" required spellcheck="false" autocapitalize="off" placeholder="https://example.com/"></textarea>
+            <button class="primary" type="submit">Save group</button>
+          </form>
+        </section>
+
+        <section id="library" aria-labelledby="library-title" hidden>
+          <div class="section-header">
+            <h2 id="library-title">Saved groups</h2>
+            <div class="actions">
+              <button id="import" type="button" aria-label="Import JSON">Import</button>
+              <input id="import-file" type="file" accept=".json,application/json" hidden>
+              <a id="export" class="button" download="tab-manager-export.json" hidden>Export</a>
+            </div>
+          </div>
+          <p id="empty-library">Your saved and imported groups will appear here.</p>
+          <ul id="saved-groups" class="groups"></ul>
+          <details id="export-preview" hidden>
+            <summary>View export JSON</summary>
+            <textarea id="export-text" aria-label="Export JSON" rows="6" readonly></textarea>
+          </details>
+        </section>
+      </div>
+    </main>
+
+    <template id="group-row">
+      <li class="group-row">
+        <div class="group-info">
+          <h3></h3>
+          <p hidden></p>
+        </div>
+        <div class="actions">
+          <button class="primary group-action" type="button"></button>
+          <button class="delete" type="button" hidden>Delete</button>
+        </div>
+      </li>
+    </template>
+  </body>
+</html>

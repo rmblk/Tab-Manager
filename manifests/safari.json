@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Tab Manager",
+  "version": "0.1.0",
+  "description": "Save collections of tab links on this device and move them with JSON files.",
+  "permissions": ["storage"],
+  "action": {
+    "default_title": "Tab Manager",
+    "default_popup": "open.html"
+  }
+}

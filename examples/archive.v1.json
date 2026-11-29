@@ -1,0 +1,23 @@
+{
+  "format": "tab-manager",
+  "version": 1,
+  "archives": [
+    {
+      "id": "8269df6b-7793-4c91-8e2d-22c36fae9dee",
+      "title": "Documentation",
+      "savedAt": "2026-01-01T00:00:00.000Z",
+      "tabs": [
+        {
+          "url": "https://developer.chrome.com/docs/extensions/",
+          "title": "Chrome Extensions"
+        },
+        {
+          "url": "https://developer.apple.com/documentation/safariservices/safari-web-extensions",
+          "title": "Safari Web Extensions"
+        }
+      ],
+      "color": "blue",
+      "collapsed": false
+    }
+  ]
+}
