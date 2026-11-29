@@ -1,10 +1,10 @@
 # Tab Manager
 
-Save tab groups in your browser’s local extension storage and carry them between devices in a JSON file. Tab Manager runs without an account, a server, or network requests of its own. Reopening an archive loads the saved URLs normally.
+Organize open Chrome tabs, save tab groups in your browser’s local extension storage, and carry them between devices in a JSON file. Tab Manager runs without an account, a server, or network requests of its own. Reopening an archive loads the saved URLs normally.
 
 | Browser | Save | Restore |
 | --- | --- | --- |
-| Chrome desktop | Save a native tab group from the current window | Recreate a native group in the current window |
+| Chrome desktop | Save a native group or a selection of ungrouped tabs from the current window | Recreate a native group in the current window |
 | Safari on Mac, iPhone, and iPad | Name an archive and paste tab URLs | Open the URLs as tabs in the current Safari window |
 | Chrome on Android and iPhone | The standard mobile Chrome app has no extension install support | — |
 
@@ -24,8 +24,11 @@ This builds `dist/chrome` and `dist/safari` and runs the Node tests. You can als
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Choose **Load unpacked** and select `dist/chrome`.
-3. Create a tab group with a couple of web pages. Use the extension toolbar menu to open Tab Manager in the same window.
-4. Save the group. Export the library, import the file, and try **Restore**. The restored group should preserve tab order, title, color, and collapsed state.
+3. Open a few ungrouped web pages and a tab group in the same window. Use the extension toolbar menu to open Tab Manager.
+4. In **Ungrouped tabs**, select a few pages and try **Save tabs**. The archive should appear under **Saved groups** while the selected tabs stay ungrouped. Use **Group and save** with a new name, then select another tab and use **Group tabs** to add it to an existing group.
+5. Save a native group from **Open groups**, then export the library, import the file, and try **Restore**. The restored group should preserve tab order, title, color, and collapsed state.
+
+Tab Manager lists ungrouped tabs from its current window. Pinned tabs can be saved while they stay pinned. Unpin them in Chrome before grouping them. Browser pages such as Chrome Settings are skipped when saving.
 
 ### Safari on Mac, iPhone, and iPad
 

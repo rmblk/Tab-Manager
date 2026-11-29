@@ -1,4 +1,4 @@
-import { createArchiveFromLinks, decodeArchives, encodeArchives } from './archive.js';
+import { createArchiveFromLinks, decodeArchives, encodeArchives, isWebUrl } from './archive.js';
 import { createBrowser } from './browser.js';
 import { createLibrary } from './storage.js';
 
@@ -12,6 +12,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
 let windowId;
 let busy = false;
+let ungroupedTabs = [];
 
 function setStatus(message, error = false) {
   const status = element('status');
@@ -44,8 +45,7 @@ function groupRow(group, action, onAction) {
   return row;
 }
 
-async function renderOpenGroups() {
-  const groups = await browser.listGroups(windowId);
+function renderOpenGroups(groups) {
   element('no-open').hidden = groups.length !== 0;
   element('open-groups').replaceChildren(...groups.map((group) => groupRow(group, 'Save', async () => {
     const { archive, skipped } = await browser.captureGroup(windowId, group.id);
@@ -54,6 +54,68 @@ async function renderOpenGroups() {
     const omitted = skipped ? ` Skipped ${tabsLabel(skipped)} without a shareable URL.` : '';
     setStatus(`Saved ${tabsLabel(archive.tabs.length)} from ${nameOf(archive)}.${omitted}`);
   })));
+}
+
+function tabChoices() {
+  return [...element('ungrouped-tabs').querySelectorAll('input')];
+}
+
+function selectedTabIds() {
+  return tabChoices().filter((checkbox) => checkbox.checked).map((checkbox) => Number(checkbox.value));
+}
+
+function updateTabSelection() {
+  const selectedIds = new Set(selectedTabIds());
+  const tabs = ungroupedTabs.filter((tab) => selectedIds.has(tab.id));
+  const hasPinned = tabs.some((tab) => tab.pinned);
+  const canGroup = tabs.length > 0 && !hasPinned;
+  const canSave = tabs.some((tab) => isWebUrl(tab.url));
+  const selectAll = element('select-all-tabs');
+  selectAll.checked = tabs.length > 0 && tabs.length === ungroupedTabs.length;
+  selectAll.indeterminate = tabs.length > 0 && !selectAll.checked;
+  element('selection-count').textContent = `${tabs.length} selected`;
+  element('pinned-note').hidden = !hasPinned;
+  element('group-selection').disabled = !canGroup;
+  element('save-selection').disabled = !canSave;
+  element('group-save-selection').disabled = !canGroup || !canSave;
+}
+
+function renderUngroupedTabs(tabs, groups) {
+  const selectedIds = new Set(selectedTabIds());
+  ungroupedTabs = tabs;
+  element('no-ungrouped').hidden = tabs.length !== 0;
+  element('ungrouped-form').hidden = tabs.length === 0;
+
+  element('ungrouped-tabs').replaceChildren(...tabs.map((tab) => {
+    const row = element('tab-row').content.firstElementChild.cloneNode(true);
+    const checkbox = row.querySelector('input');
+    const title = row.querySelector('.tab-title');
+    const meta = row.querySelector('.tab-meta');
+    checkbox.value = tab.id;
+    checkbox.checked = selectedIds.has(tab.id);
+    title.id = `tab-title-${tab.id}`;
+    title.textContent = tab.title || tab.url || 'Untitled tab';
+    meta.id = `tab-meta-${tab.id}`;
+    meta.textContent = [tab.pinned && 'Pinned', !isWebUrl(tab.url) && 'Unavailable for saving', tab.url]
+      .filter(Boolean).join(' · ');
+    if (tab.url) meta.title = tab.url;
+    checkbox.setAttribute('aria-labelledby', title.id);
+    checkbox.setAttribute('aria-describedby', meta.id);
+    return row;
+  }));
+
+  const destination = element('destination');
+  const previous = destination.value;
+  destination.replaceChildren(new Option('New group', ''), ...groups.map((group) => new Option(nameOf(group), group.id)));
+  destination.value = groups.some((group) => String(group.id) === previous) ? previous : '';
+  updateTabSelection();
+}
+
+async function renderOpenWorkspace() {
+  windowId = await browser.currentWindowId();
+  const [groups, tabs] = await Promise.all([browser.listGroups(windowId), browser.listUngroupedTabs(windowId)]);
+  renderOpenGroups(groups);
+  renderUngroupedTabs(tabs, groups);
 }
 
 function renderExport(archives) {
@@ -81,6 +143,7 @@ async function renderLibrary() {
     const title = nameOf(archive);
     const row = groupRow(archive, browser.supportsGroups ? 'Restore' : 'Open tabs', async () => {
       const count = await browser.restore(windowId, archive);
+      if (browser.supportsGroups) await renderOpenWorkspace();
       setStatus(`Opened ${tabsLabel(count)} from ${title}.`);
     });
 
@@ -104,9 +167,52 @@ async function renderLibrary() {
 }
 
 element('refresh').addEventListener('click', () => run(async () => {
-  await renderOpenGroups();
-  setStatus('Refreshed open groups.');
+  await renderOpenWorkspace();
+  setStatus('Refreshed open tabs and groups.');
 }));
+
+element('select-all-tabs').addEventListener('change', (event) => {
+  for (const checkbox of tabChoices()) checkbox.checked = event.target.checked;
+  updateTabSelection();
+});
+
+element('ungrouped-tabs').addEventListener('change', updateTabSelection);
+
+element('ungrouped-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  run(async () => {
+    const action = event.submitter?.value ?? 'group';
+    const tabIds = selectedTabIds();
+    const destination = element('destination');
+    const groupId = destination.value === '' ? undefined : Number(destination.value);
+    const fallbackTitle = groupId === undefined ? 'Selected tabs' : destination.selectedOptions[0].text;
+    const title = element('selection-title').value.trim() || fallbackTitle;
+    let saved = '';
+
+    try {
+      if (action !== 'group') {
+        const { archive, skipped } = await browser.captureUngrouped(windowId, tabIds, title);
+        await library.add(archive);
+        const omitted = skipped ? ` Skipped ${tabsLabel(skipped)} without a shareable URL.` : '';
+        saved = `Saved ${tabsLabel(archive.tabs.length)} as ${title}.${omitted}`;
+        await renderLibrary();
+      }
+
+      if (action !== 'save') {
+        const count = await browser.groupUngrouped(windowId, tabIds, { groupId, title });
+        const grouped = `Grouped ${tabsLabel(count)}.`;
+        setStatus(saved ? `${grouped} ${saved}` : grouped);
+      } else {
+        setStatus(saved);
+      }
+    } catch (error) {
+      if (saved) throw new Error(`${saved} ${error.message}`, { cause: error });
+      throw error;
+    } finally {
+      await renderOpenWorkspace();
+    }
+  });
+});
 
 element('links-form').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -145,7 +251,10 @@ await run(async () => {
 
   if (browser.supportsGroups) {
     element('native').hidden = false;
-    await renderOpenGroups();
+    await renderOpenWorkspace();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) run(renderOpenWorkspace);
+    });
   } else {
     element('manual').hidden = false;
   }

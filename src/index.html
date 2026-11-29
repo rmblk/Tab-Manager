@@ -13,22 +13,47 @@
       <header class="page-header">
         <div>
           <h1>Tab Manager</h1>
-          <p>Save tab groups on this device. Move them with JSON files.</p>
+          <p>Organize tabs and save groups on this device.</p>
         </div>
       </header>
 
       <p id="status" role="status" aria-live="polite"></p>
 
       <div class="layout">
-        <section id="native" aria-labelledby="native-title" hidden>
-          <div class="section-header">
+        <div id="native" class="open-workspace" hidden>
+          <section aria-labelledby="ungrouped-title">
+            <div class="section-header">
+              <h2 id="ungrouped-title">Ungrouped tabs</h2>
+              <button id="refresh" type="button">Refresh</button>
+            </div>
+            <p id="no-ungrouped">No ungrouped tabs in this window.</p>
+            <form id="ungrouped-form" hidden>
+              <div class="section-header">
+                <label class="tab-choice"><input id="select-all-tabs" type="checkbox"> Select all</label>
+                <p id="selection-count" aria-live="polite"></p>
+              </div>
+              <ul id="ungrouped-tabs" class="groups tab-list" aria-label="Ungrouped tabs in this window"></ul>
+              <label for="destination">Group destination</label>
+              <select id="destination">
+                <option value="">New group</option>
+              </select>
+              <label for="selection-title">New group or archive name <span class="optional">(optional)</span></label>
+              <input id="selection-title" type="text">
+              <p id="pinned-note" hidden>Unpin selected tabs before grouping them. You can still save their links.</p>
+              <div class="actions">
+                <button class="primary" id="group-selection" type="submit" value="group">Group tabs</button>
+                <button id="save-selection" type="submit" value="save">Save tabs</button>
+                <button id="group-save-selection" type="submit" value="both">Group and save</button>
+              </div>
+            </form>
+          </section>
+
+          <section aria-labelledby="native-title">
             <h2 id="native-title">Open groups</h2>
-            <button id="refresh" type="button">Refresh</button>
-          </div>
-          <p>Save a copy of a tab group from this window.</p>
-          <p id="no-open">No tab groups in this window.</p>
-          <ul id="open-groups" class="groups"></ul>
-        </section>
+            <p id="no-open">No tab groups in this window.</p>
+            <ul id="open-groups" class="groups"></ul>
+          </section>
+        </div>
 
         <section id="manual" aria-labelledby="manual-title" hidden>
           <h2 id="manual-title">Save from links</h2>
@@ -60,6 +85,18 @@
         </section>
       </div>
     </main>
+
+    <template id="tab-row">
+      <li>
+        <label class="tab-choice tab-row">
+          <input type="checkbox">
+          <span class="tab-info">
+            <span class="tab-title"></span>
+            <span class="tab-meta"></span>
+          </span>
+        </label>
+      </li>
+    </template>
 
     <template id="group-row">
       <li class="group-row">
